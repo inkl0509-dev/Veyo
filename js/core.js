@@ -1134,6 +1134,11 @@ function lineEditor(key, init){
       <label class="field" style="max-width:160px"><span>Discount (${CUR})</span><input id="${key}-disc" data-np data-ed="${key}" data-f="discount" type="number" min="0" step="0.01" value="${esc(e.discount||0)}"></label>
       <div class="tot" data-tot="${key}">${totHTML(totals(e))}</div></div></div>`;
 }
+/** The company's bank accounts on quotations and invoices (an invoice shows the banks it can be paid to). */
+function bankList(C, methods){ return [['bml','BML'],['mib','MIB']].filter(([k])=>C[k] && (!methods?.length || methods.includes(k))); }
+function bankBlock(C, methods){ const b=bankList(C, methods); if(!b.length) return '';
+  return `<div class="doc-bank"><b>Bank transfer</b>${C.accName?`<span>Account name: ${esc(C.accName)}</span>`:''}${b.map(([k,l])=>`<span>${l} account: <b class="mono">${esc(C[k])}</b></span>`).join('')}</div>`; }
+const bankText = (C, methods) => bankList(C, methods).map(([k,l])=>` ${l} ${C[k]}${C.accName?' ('+C.accName+')':''}.`).join('');
 function totHTML(t){ return `<span>Subtotal</span><span>${num2(t.sub)}</span>${t.disc?`<span>Discount</span><span>−${num2(t.disc)}</span>`:''}<span>GST ${t.rate}%</span><span>${num2(t.gst)}</span><span class="grand">Total</span><span class="grand">${money(t.total)}</span>`; }
 function updateTotals(key){
   const e=UI.ed[key]; if(!e) return;
@@ -1148,7 +1153,7 @@ function docView(kind, dc, j){
     <div class="small"><span class="label">Bill to</span><br><b>${esc(j.customerName||'')}</b><br>${[esc(addrLine(j)), esc(j.customerPhone||'')].filter(Boolean).join(' · ')}${custTin(j)?`<br>TIN ${esc(custTin(j))}`:''}</div>
     <div class="tscroll"><table class="doc-lines"><thead><tr><th class="no">#</th><th>Description</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Amount</th></tr></thead>
       <tbody>${(dc.lines||[]).map((l,i)=>`<tr><td class="no">${i+1}</td><td>${esc(l.desc)}</td><td class="r">${esc(+(+l.qty||0).toFixed(2))}</td><td class="r">${num2(l.rate)}</td><td class="r">${num2((+l.qty||0)*(+l.rate||0))}</td></tr>`).join('')}</tbody></table></div>
-    <div class="doc-foot"><div class="small muted" style="max-width:360px">${esc(dc.notes||'')}${inv&&(dc.methods||[]).length?`<br><br><b>Pay by:</b> ${(dc.methods||[]).map(m=>METHODS[m]?.n).join(', ')}${(dc.methods||[]).includes('bml')&&C.bml?`<br>BML ${esc(C.bml)}`:''}${(dc.methods||[]).includes('mib')&&C.mib?`<br>MIB ${esc(C.mib)}`:''}`:''}</div>
+    <div class="doc-foot"><div class="small muted" style="max-width:360px">${esc(dc.notes||'')}${inv&&(dc.methods||[]).length?`${dc.notes?'<br><br>':''}<b>Pay by:</b> ${(dc.methods||[]).map(m=>METHODS[m]?.n).join(', ')}`:''}${paid?'':bankBlock(C, inv?dc.methods:null)}</div>
       <div class="row" style="gap:16px;margin-left:auto">${paid?'<span class="stamp">PAID</span>':''}<div class="tot">${totHTML(t)}</div></div></div></div>`;
 }
 function techSec(j){
@@ -1602,7 +1607,7 @@ function docWaLink(kind, D, j){
   const C=co(), t=totals(D), paid=kind==='Invoice' && j.payment?.status==='paid';
   const text=`${C.name}\n${kind} ${D.no} for ${j.customerName||''}\n`+(D.lines||[]).map(l=>`• ${l.desc} × ${l.qty}: ${money((+l.qty||0)*(+l.rate||0))}`).join('\n')+
     `\n${t.disc?'Discount: -'+money(t.disc)+'\n':''}GST ${t.rate}%: ${money(t.gst)}\nTotal: ${money(t.total)}`+
-    (kind==='Invoice'? (paid?`\nPAID ${fd(j.payment.paidAt)}. Thank you!`:`\nDue ${fd(D.dueDate)}.${(D.methods||[]).includes('bml')&&C.bml?' BML '+C.bml+'.':''}${(D.methods||[]).includes('mib')&&C.mib?' MIB '+C.mib+'.':''} Reference ${D.no}.`) : `\nValid until ${fd(D.validUntil)}. Reply to accept.`);
+    (kind==='Invoice'? (paid?`\nPAID ${fd(j.payment.paidAt)}. Thank you!`:`\nDue ${fd(D.dueDate)}.${bankText(C, D.methods)} Reference ${D.no}.`) : `\nValid until ${fd(D.validUntil)}. Reply to accept.${bankText(C)}`);
   return `https://wa.me/${waNumber(j.customerPhone)}?text=${encodeURIComponent(text)}`;
 }
 // Customers see the total and open the full document only if they want it.
