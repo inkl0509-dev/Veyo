@@ -372,6 +372,7 @@ function settingsView(){
       <div class="grid2">
         <label class="field"><span>BML account no.</span><input id="co-bml" name="bml" value="${esc(C.bml)}"></label>
         <label class="field"><span>MIB account no.</span><input id="co-mib" name="mib" value="${esc(C.mib)}"></label>
+        <label class="field" style="grid-column:1/-1"><span>Bank account name <small class="muted">(shown with the account numbers on quotations and invoices)</small></span><input id="co-accname" name="accName" value="${esc(C.accName||'')}" placeholder="e.g. ARA IRI Pvt Ltd"></label>
         <label class="field"><span>GST rate (%)</span><input id="co-gst" name="gstRate" type="number" min="0" max="100" step="0.01" value="${esc(C.gstRate)}"></label>
         <label class="field"><span>Payment terms (days)</span><input id="co-terms" name="terms" type="number" min="0" value="${esc(C.terms)}"></label></div>
       <div class="field"><span>Payment methods you accept</span><div class="row">${Object.entries(METHODS).map(([k,m])=>`<label class="row small" style="gap:6px"><input type="checkbox" id="co-m-${k}" name="m-${k}" ${C.methods?.[k]?'checked':''}>${m.n}</label>`).join('')}</div></div>
@@ -483,7 +484,7 @@ const actions = {
 const forms = {
   company(f,dd){ const methods={}; Object.keys(METHODS).forEach(k=>methods[k]=!!dd['m-'+k]);
     const p=UI.pick.co || pickDefault('co');
-    const data={name:dd.name,tagline:dd.tagline||'',phone:dd.phone||'',email:dd.email||'',reg:dd.reg||'',tin:dd.tin||'',address:dd.address||'',bml:dd.bml||'',mib:dd.mib||'',gstRate:+dd.gstRate||0,terms:+dd.terms||0,methods};
+    const data={name:dd.name,tagline:dd.tagline||'',phone:dd.phone||'',email:dd.email||'',reg:dd.reg||'',tin:dd.tin||'',address:dd.address||'',bml:dd.bml||'',mib:dd.mib||'',accName:dd.accName||'',gstRate:+dd.gstRate||0,terms:+dd.terms||0,methods};
     if(p){ data.lat=p.lat; data.lng=p.lng; }
     run(async()=>{ await F.setDoc(d('company','profile'),data,{merge:true});
       // Keep the name on the platform's company list in step.
